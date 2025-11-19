@@ -38,7 +38,7 @@ namespace ActiveWindowMuteToggle
         private int _notificationDurationMs = 800;
         private int _volumeFadeDurationMs = 500;
         // Priority Mode fade calculated values
-        private float _cachedLinearVolumeFadeSteps;
+        // private float _cachedLinearVolumeFadeSteps;
 
 
         public float DuckedVolumePercent
@@ -103,26 +103,25 @@ namespace ActiveWindowMuteToggle
             }
         }
 
-        public float VolumeFadeStep
-        {
-            get
-            {
-                if (_cachedLinearVolumeFadeSteps == 0)
-                {
-                    // totalValueChange = 1 - DuckedVolumePercent
-                    // totalSteps = VolumeFadeDurationMs / VOLUME_FADE_TIMER_MS
-                    _cachedLinearVolumeFadeSteps = (1 - DuckedVolumePercent) / (VolumeFadeDurationMs / VOLUME_FADE_TIMER_MS);
-                }
-                return _cachedLinearVolumeFadeSteps;
-            }
-        }
+        // public float VolumeFadeStep
+        // {
+        //     get
+        //     {
+        //         if (_cachedLinearVolumeFadeSteps == 0)
+        //         {
+        //             // totalValueChange = 1 - DuckedVolumePercent
+        //             // totalSteps = VolumeFadeDurationMs / VOLUME_FADE_TIMER_MS
+        //             _cachedLinearVolumeFadeSteps = (1 - DuckedVolumePercent) / (VolumeFadeDurationMs / VOLUME_FADE_TIMER_MS);
+        //         }
+        //         return _cachedLinearVolumeFadeSteps;
+        //     }
+        // }
 
         public event PropertyChangedEventHandler? PropertyChanged;
 
         protected virtual void OnPropertyChanged([CallerMemberName] string? propertyName = null)
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-            _cachedLinearVolumeFadeSteps = 0;
         }
     }
 }

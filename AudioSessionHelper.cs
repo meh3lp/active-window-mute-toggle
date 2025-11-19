@@ -11,6 +11,7 @@ namespace ActiveWindowMuteToggle
     {
         private readonly MMDeviceEnumerator _deviceEnum;
         private readonly MMDevice _defaultDevice;
+        private readonly Dictionary<uint, AudioSessionControl> _sessionCache = new();
 
         public AudioSessionHelper()
         {
@@ -23,6 +24,10 @@ namespace ActiveWindowMuteToggle
         /// </summary>
         public AudioSessionControl? FindSessionByProcessId(uint processId)
         {
+            if (_sessionCache.TryGetValue(processId, out var cachedSession))
+            {
+                return cachedSession;
+            }
             var sessions = _defaultDevice.AudioSessionManager.Sessions;
             for (int i = 0; i < sessions.Count; i++)
             {
@@ -49,6 +54,7 @@ namespace ActiveWindowMuteToggle
         public List<AudioSessionControl> GetAllSessionsExcept(uint excludeProcessId)
         {
             var result = new List<AudioSessionControl>();
+            _defaultDevice.AudioSessionManager.RefreshSessions();
             var sessions = _defaultDevice.AudioSessionManager.Sessions;
             
             for (int i = 0; i < sessions.Count; i++)
@@ -57,6 +63,7 @@ namespace ActiveWindowMuteToggle
                 try
                 {
                     uint sessionPid = session.GetProcessID;
+                    _sessionCache[sessionPid] = session;
                     if (sessionPid != excludeProcessId && sessionPid != 0)
                     {
                         result.Add(session);
