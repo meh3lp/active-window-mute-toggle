@@ -149,7 +149,7 @@ namespace ActiveWindowMuteToggle
                 else if (!isPlayingAudio && _isDucked)
                 {
                     // Priority app stopped playing, restore other apps
-                    RestoreAllVolumes(true);
+                    RestoreAllVolumes(Settings.Instance.FadeRestoreVolume);
                 }
             }
             catch (Exception ex)

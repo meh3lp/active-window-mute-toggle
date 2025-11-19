@@ -1,5 +1,7 @@
 # ActiveWindow Mute Toggle
 
+This project is similar to Discord Global Attenuation, except any sound source can be selected as the priority source.
+
 A Windows system tray application that provides global hotkeys for audio control of the active window's application, with a comprehensive UI for settings and manual control.
 
 ## Features

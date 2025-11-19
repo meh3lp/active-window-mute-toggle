@@ -37,6 +37,7 @@ namespace ActiveWindowMuteToggle
         private int _audioMonitorIntervalMs = 200;
         private int _notificationDurationMs = 800;
         private int _volumeFadeDurationMs = 500;
+        private bool _fadeRestoreVolume = true;
         // Priority Mode fade calculated values
         // private float _cachedLinearVolumeFadeSteps;
 
@@ -98,6 +99,19 @@ namespace ActiveWindowMuteToggle
                 if (_volumeFadeDurationMs != value)
                 {
                     _volumeFadeDurationMs = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
+        public bool FadeRestoreVolume
+        {
+            get => _fadeRestoreVolume;
+            set
+            {
+                if (_fadeRestoreVolume != value)
+                {
+                    _fadeRestoreVolume = value;
                     OnPropertyChanged();
                 }
             }

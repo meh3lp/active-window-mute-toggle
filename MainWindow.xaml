@@ -173,6 +173,13 @@
                                                VerticalAlignment="Center"
                                                Margin="10,0,0,0"/>
                                 </StackPanel>
+
+                                <StackPanel Orientation="Horizontal" Margin="0,10,0,5">
+                                    <TextBlock Text="Fade Restore Volume:" Width="200" VerticalAlignment="Center"/>
+                                    <CheckBox IsChecked="{Binding FadeRestoreVolume, Mode=TwoWay}" 
+                                              VerticalAlignment="Center"
+                                              Content="Enable smooth volume fade when restoring"/>
+                                </StackPanel>
                             </StackPanel>
                         </GroupBox>
 
