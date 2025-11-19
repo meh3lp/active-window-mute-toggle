@@ -1,12 +1,17 @@
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
 using System.Windows.Forms;
 
 namespace ActiveWindowMuteToggle
 {
     /// <summary>
-    /// Application settings and configuration constants
+    /// Application settings and configuration
     /// </summary>
-    public static class Settings
+    public class Settings : INotifyPropertyChanged
     {
+        private static Settings? _instance;
+        public static Settings Instance => _instance ??= new Settings();
+
         // Hotkey IDs
         public const int HOTKEY_MUTE = 1;
         public const int HOTKEY_PRIORITY = 2;
@@ -16,19 +21,108 @@ namespace ActiveWindowMuteToggle
         public const uint MOD_CONTROL = 0x0002;
         public const uint MOD_SHIFT = 0x0004;
 
+        // App name
+        public const string AppName = "ActiveWindow Mute Toggle";
+
         // Hotkey definitions
-        public static readonly uint MuteHotkeyModifiers = MOD_CONTROL | MOD_ALT;
-        public static readonly Keys MuteHotkeyKey = Keys.M;
+        public uint MuteHotkeyModifiers { get; set; } = MOD_CONTROL | MOD_ALT;
+        public Keys MuteHotkeyKey { get; set; } = Keys.M;
         
-        public static readonly uint PriorityHotkeyModifiers = MOD_CONTROL | MOD_ALT;
-        public static readonly Keys PriorityHotkeyKey = Keys.P;
+        public uint PriorityHotkeyModifiers { get; set; } = MOD_CONTROL | MOD_ALT;
+        public Keys PriorityHotkeyKey { get; set; } = Keys.P;
 
         // Priority Mode settings
-        public const float DuckedVolumePercent = 0.1f; // 10% volume for other apps
-        public const int AudioMonitorIntervalMs = 200; // Check audio every 200ms
+        public static readonly int VOLUME_FADE_TIMER_MS = 10;
+        private float _duckedVolumePercent = 0.15f;
+        private int _audioMonitorIntervalMs = 200;
+        private int _notificationDurationMs = 800;
+        private int _volumeFadeDurationMs = 500;
+        // Priority Mode fade calculated values
+        private float _cachedLinearVolumeFadeSteps;
 
-        // Notification settings
-        public const int NotificationDurationMs = 800;
-        public const string AppName = "ActiveWindow Mute Toggle";
+
+        public float DuckedVolumePercent
+        {
+            get => _duckedVolumePercent;
+            set
+            {
+                if (Math.Abs(_duckedVolumePercent - value) > 0.001f)
+                {
+                    _duckedVolumePercent = value;
+                    OnPropertyChanged();
+                    OnPropertyChanged(nameof(DuckedVolumePercentInt));
+                }
+            }
+        }
+
+        public int DuckedVolumePercentInt
+        {
+            get => (int)(_duckedVolumePercent * 100);
+            set
+            {
+                DuckedVolumePercent = value / 100f;
+            }
+        }
+
+        public int AudioMonitorIntervalMs
+        {
+            get => _audioMonitorIntervalMs;
+            set
+            {
+                if (_audioMonitorIntervalMs != value)
+                {
+                    _audioMonitorIntervalMs = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
+        public int NotificationDurationMs
+        {
+            get => _notificationDurationMs;
+            set
+            {
+                if (_notificationDurationMs != value)
+                {
+                    _notificationDurationMs = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
+        public int VolumeFadeDurationMs
+        {
+            get => _volumeFadeDurationMs;
+            set
+            {
+                if (_volumeFadeDurationMs != value)
+                {
+                    _volumeFadeDurationMs = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
+        public float VolumeFadeStep
+        {
+            get
+            {
+                if (_cachedLinearVolumeFadeSteps == 0)
+                {
+                    // totalValueChange = 1 - DuckedVolumePercent
+                    // totalSteps = VolumeFadeDurationMs / VOLUME_FADE_TIMER_MS
+                    _cachedLinearVolumeFadeSteps = (1 - DuckedVolumePercent) / (VolumeFadeDurationMs / VOLUME_FADE_TIMER_MS);
+                }
+                return _cachedLinearVolumeFadeSteps;
+            }
+        }
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        protected virtual void OnPropertyChanged([CallerMemberName] string? propertyName = null)
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+            _cachedLinearVolumeFadeSteps = 0;
+        }
     }
 }

@@ -15,19 +15,24 @@ namespace ActiveWindowMuteToggle
         private readonly AudioSessionHelper _audioHelper;
         private readonly Action<string, string, ToolTipIcon> _showNotification;
         private readonly System.Timers.Timer _monitorTimer;
+        private readonly System.Timers.Timer _fadeTimer;
 
         private uint _priorityProcessId;
         private bool _isEnabled;
         private readonly Dictionary<AudioSessionControl, float> _originalVolumes = new Dictionary<AudioSessionControl, float>();
         private bool _isDucked;
 
+        public event Action<bool, uint>? PriorityModeChanged;
+
         public PriorityModeFeature(AudioSessionHelper audioHelper, Action<string, string, ToolTipIcon> showNotification)
         {
             _audioHelper = audioHelper;
             _showNotification = showNotification;
 
-            _monitorTimer = new System.Timers.Timer(Settings.AudioMonitorIntervalMs);
+            _monitorTimer = new System.Timers.Timer(Settings.Instance.AudioMonitorIntervalMs);
             _monitorTimer.Elapsed += MonitorAudio;
+
+            _fadeTimer = new System.Timers.Timer(Settings.VOLUME_FADE_TIMER_MS);
         }
 
         /// <summary>
@@ -68,10 +73,13 @@ namespace ActiveWindowMuteToggle
 
             string priorityProcessName = GetProcessName(pid);
             _showNotification("Priority Mode Enabled",
-                $"{priorityProcessName} is now the priority app. Other apps will be ducked to {(Settings.DuckedVolumePercent * 100)}% when it plays audio.",
+                $"{priorityProcessName} is now the priority app. Other apps will be ducked to {(Settings.Instance.DuckedVolumePercent * 100):F0}% when it plays audio.",
                 ToolTipIcon.Info);
 
+            _monitorTimer.Interval = Settings.Instance.AudioMonitorIntervalMs;
             _monitorTimer.Start();
+
+            PriorityModeChanged?.Invoke(true, _priorityProcessId);
         }
 
         private void DisablePriorityMode()
@@ -87,7 +95,10 @@ namespace ActiveWindowMuteToggle
                 $"{priorityProcessName} is no longer the priority app. All volumes restored.",
                 ToolTipIcon.Info);
 
+            uint oldPid = _priorityProcessId;
             _priorityProcessId = 0;
+
+            PriorityModeChanged?.Invoke(false, oldPid);
         }
 
         private void MonitorAudio(object? sender, ElapsedEventArgs e)
@@ -123,7 +134,7 @@ namespace ActiveWindowMuteToggle
             }
         }
 
-        private void DuckOtherApps()
+                private void DuckOtherApps()
         {
             _originalVolumes.Clear();
             var otherSessions = _audioHelper.GetAllSessionsExcept(_priorityProcessId);
@@ -136,7 +147,7 @@ namespace ActiveWindowMuteToggle
                     // Store original volume
                     _originalVolumes[session] = vol.Volume;
                     // Set to ducked volume
-                    vol.Volume = Settings.DuckedVolumePercent;
+                    vol.Volume = Settings.Instance.DuckedVolumePercent;
                 }
                 catch (Exception ex)
                 {
@@ -145,7 +156,7 @@ namespace ActiveWindowMuteToggle
             }
 
             _isDucked = true;
-            Debug.WriteLine($"Ducked {otherSessions.Count} apps to {Settings.DuckedVolumePercent * 100}%");
+            Debug.WriteLine($"Ducked {otherSessions.Count} apps to {Settings.Instance.DuckedVolumePercent * 100}%");
         }
 
         private void RestoreAllVolumes()
@@ -179,6 +190,63 @@ namespace ActiveWindowMuteToggle
             catch
             {
                 return "Unknown";
+            }
+        }
+
+        /// <summary>
+        /// Check if a process ID is the current priority session
+        /// </summary>
+        public bool IsPrioritySession(uint pid)
+        {
+            return _isEnabled && _priorityProcessId == pid;
+        }
+
+        /// <summary>
+        /// Set priority mode by process ID (for UI control)
+        /// </summary>
+        public void SetPriorityByProcessId(uint pid)
+        {
+            if (_isEnabled && _priorityProcessId == pid)
+            {
+                // Same process - disable priority mode
+                DisablePriorityMode();
+            }
+            else
+            {
+                // Different process or priority mode off - set new priority
+                if (_isEnabled)
+                {
+                    // Already enabled for another app, switch
+                    RestoreAllVolumes();
+                }
+
+                var session = _audioHelper.FindSessionByProcessId(pid);
+                if (session == null)
+                {
+                    string processName = GetProcessName(pid);
+                    _showNotification("No audio session",
+                        $"No audio session found for {processName} (PID {pid}).",
+                        ToolTipIcon.Warning);
+                    return;
+                }
+
+                _priorityProcessId = pid;
+                _isEnabled = true;
+                _isDucked = false;
+                _originalVolumes.Clear();
+
+                string priorityProcessName = GetProcessName(pid);
+                _showNotification("Priority Mode Enabled",
+                    $"{priorityProcessName} is now the priority app. Other apps will be ducked to {(Settings.Instance.DuckedVolumePercent * 100):F0}% when it plays audio.",
+                    ToolTipIcon.Info);
+
+                _monitorTimer.Interval = Settings.Instance.AudioMonitorIntervalMs;
+                if (!_monitorTimer.Enabled)
+                {
+                    _monitorTimer.Start();
+                }
+
+                PriorityModeChanged?.Invoke(true, _priorityProcessId);
             }
         }
 

@@ -13,6 +13,7 @@ namespace ActiveWindowMuteToggle
         private readonly AudioSessionHelper _audioHelper;
         private readonly MuteFeature _muteFeature;
         private readonly PriorityModeFeature _priorityFeature;
+        private MainWindow? _mainWindow;
 
         public TrayApplicationContext()
         {
@@ -32,6 +33,9 @@ namespace ActiveWindowMuteToggle
                 ContextMenuStrip = CreateContextMenu()
             };
 
+            // Setup double-click to show UI
+            _tray.DoubleClick += (s, e) => ShowMainWindow();
+
             // Setup hotkey form and event handlers
             _hotkeyForm = new HotkeyForm();
             _hotkeyForm.MuteHotkeyPressed += OnMuteHotkey;
@@ -47,6 +51,9 @@ namespace ActiveWindowMuteToggle
         private ContextMenuStrip CreateContextMenu()
         {
             var menu = new ContextMenuStrip();
+
+            menu.Items.Add("Show Control Panel", null, (s, e) => ShowMainWindow());
+            menu.Items.Add(new ToolStripSeparator());
             
             var helpItem = new ToolStripMenuItem("Hotkeys");
             helpItem.DropDownItems.Add(new ToolStripMenuItem("Ctrl+Alt+M - Toggle Mute") { Enabled = false });
@@ -57,6 +64,17 @@ namespace ActiveWindowMuteToggle
             menu.Items.Add("Exit", null, OnExit);
             
             return menu;
+        }
+
+        private void ShowMainWindow()
+        {
+            if (_mainWindow == null)
+            {
+                _mainWindow = new MainWindow(_audioHelper, _priorityFeature);
+            }
+
+            _mainWindow.Show();
+            _mainWindow.Activate();
         }
 
         private void OnMuteHotkey()
@@ -85,7 +103,7 @@ namespace ActiveWindowMuteToggle
 
         private void ShowNotification(string title, string message, ToolTipIcon icon)
         {
-            _tray.ShowBalloonTip(Settings.NotificationDurationMs, title, message, icon);
+            _tray.ShowBalloonTip(Settings.Instance.NotificationDurationMs, title, message, icon);
         }
 
         private void OnExit(object? sender, EventArgs e)

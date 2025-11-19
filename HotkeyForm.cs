@@ -23,12 +23,14 @@ namespace ActiveWindowMuteToggle
 
         private void RegisterHotkeys()
         {
+            var settings = Settings.Instance;
+            
             // Register Ctrl + Alt + M for mute toggle
             bool muteOk = WindowHelper.RegisterGlobalHotkey(
                 this.Handle, 
                 Settings.HOTKEY_MUTE, 
-                Settings.MuteHotkeyModifiers, 
-                (uint)Settings.MuteHotkeyKey);
+                settings.MuteHotkeyModifiers, 
+                (uint)settings.MuteHotkeyKey);
 
             if (!muteOk)
             {
@@ -42,8 +44,8 @@ namespace ActiveWindowMuteToggle
             bool priorityOk = WindowHelper.RegisterGlobalHotkey(
                 this.Handle, 
                 Settings.HOTKEY_PRIORITY, 
-                Settings.PriorityHotkeyModifiers, 
-                (uint)Settings.PriorityHotkeyKey);
+                settings.PriorityHotkeyModifiers, 
+                (uint)settings.PriorityHotkeyKey);
 
             if (!priorityOk)
             {
